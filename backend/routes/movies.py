@@ -144,7 +144,7 @@ def get_filter_options():
 
 @movies_bp.get("/<int:movie_id>")
 def get_movie(movie_id: int):
-    m = Movie.query.get_or_404(movie_id)
+    m = db.get_or_404(Movie, movie_id)
     return jsonify(
         {
             "id": m.id,

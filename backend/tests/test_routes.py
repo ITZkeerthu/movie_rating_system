@@ -187,3 +187,12 @@ def test_login_with_overlong_password_is_401_not_500(client):
     register(client)
     r = client.post("/auth/login", json={"email": "u1@example.com", "password": "p" * 200})
     assert r.status_code == 401
+
+
+def test_get_movie_found_and_missing(client):
+    with app.app_context():
+        movie_id = Movie.query.filter_by(title="Alpha").one().id
+    ok = client.get(f"/movies/{movie_id}")
+    assert ok.status_code == 200
+    assert ok.get_json()["title"] == "Alpha"
+    assert client.get("/movies/99999").status_code == 404
