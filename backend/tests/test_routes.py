@@ -159,3 +159,31 @@ def test_cors_origins_env_is_honoured(client):
     r = client.options("/movies", headers={
         "Origin": "http://localhost:3000", "Access-Control-Request-Method": "GET"})
     assert r.headers.get("Access-Control-Allow-Origin") == "http://localhost:3000"
+
+
+@pytest.mark.parametrize("payload", [
+    {"username": "u", "email": "not-an-email", "password": "pw12345"},
+    {"username": "u", "email": "a b@example.com", "password": "pw12345"},
+    {"username": "u", "email": "@", "password": "pw12345"},
+    {"username": "   ", "email": "u@example.com", "password": "pw12345"},
+    {"username": "x" * 81, "email": "u@example.com", "password": "pw12345"},
+    {"username": "u", "email": "a" * 120 + "@example.com", "password": "pw12345"},
+    {"username": "u", "email": "u@example.com", "password": "short"},
+    {"username": "u", "email": "u@example.com", "password": "p" * 73},
+])
+def test_register_rejects_invalid_credentials(client, payload):
+    r = client.post("/auth/register", json=payload)
+    assert r.status_code == 400
+    assert "message" in r.get_json()
+
+
+def test_register_accepts_boundary_lengths(client):
+    r = client.post("/auth/register", json={
+        "username": "x" * 80, "email": "ok@example.com", "password": "p" * 72})
+    assert r.status_code == 201
+
+
+def test_login_with_overlong_password_is_401_not_500(client):
+    register(client)
+    r = client.post("/auth/login", json={"email": "u1@example.com", "password": "p" * 200})
+    assert r.status_code == 401
