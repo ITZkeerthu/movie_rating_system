@@ -90,3 +90,6 @@ logs/
 *.swp
 *.swo
 *~
+# OS metadata
+desktop.ini
+Thumbs.db
