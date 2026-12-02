@@ -1,4 +1,6 @@
+import logging
 import os
+import secrets
 from datetime import timedelta
 
 from flask import Flask, request, jsonify
@@ -11,15 +13,33 @@ from dotenv import load_dotenv
 from db_config import database_url  # also loads .env
 
 app = Flask(__name__)
+logger = logging.getLogger(__name__)
+
+
+def secret_from_env(name: str) -> str:
+    """Return the secret from the environment, or a random one for this process.
+
+    A fixed fallback such as "dev-jwt-secret" is public in this repo, so anyone
+    could sign valid JWTs for a deployment that forgot to set the variable.
+    A random per-process key keeps local development working; tokens simply
+    stop being valid after a restart.
+    """
+    value = os.getenv(name)
+    if value:
+        return value
+    logger.warning("%s is not set; using a random key for this process "
+                   "(tokens and sessions reset on restart).", name)
+    return secrets.token_hex(32)
+
 
 # Basic config
-app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-secret-key")
+app.config["SECRET_KEY"] = secret_from_env("SECRET_KEY")
 # PostgreSQL database configuration
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url()
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 # JWT
-app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "dev-jwt-secret")
+app.config["JWT_SECRET_KEY"] = secret_from_env("JWT_SECRET_KEY")
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(seconds=3600)
 
 # Import models first
