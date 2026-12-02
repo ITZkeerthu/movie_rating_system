@@ -1,7 +1,12 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from passlib.hash import bcrypt
 from sqlalchemy import func
 from flask_sqlalchemy import SQLAlchemy
+
+
+def utc_now() -> datetime:
+    """Naive UTC 'now'; replaces datetime.utcnow(), which is deprecated since Python 3.12."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 db = SQLAlchemy()
 
@@ -11,7 +16,7 @@ class User(db.Model):
     username = db.Column(db.String(80), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utc_now)
     last_login = db.Column(db.DateTime)
 
     watchlist_items = db.relationship("Watchlist", back_populates="user", cascade="all, delete-orphan")
@@ -23,7 +28,7 @@ class User(db.Model):
         return bcrypt.verify(password, self.password_hash)
 
     def update_last_login(self):
-        self.last_login = datetime.utcnow()
+        self.last_login = utc_now()
         db.session.commit()
 
     def to_dict(self):
@@ -93,7 +98,7 @@ class Watchlist(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     movie_id = db.Column(db.Integer, db.ForeignKey("movies.id"), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utc_now)
 
     user = db.relationship("User", back_populates="watchlist_items")
     movie = db.relationship("Movie", back_populates="watchlisted_by")
