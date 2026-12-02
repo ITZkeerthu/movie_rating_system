@@ -196,3 +196,15 @@ def test_get_movie_found_and_missing(client):
     assert ok.status_code == 200
     assert ok.get_json()["title"] == "Alpha"
     assert client.get("/movies/99999").status_code == 404
+
+
+def test_secret_from_env_prefers_env_and_never_uses_a_fixed_default(monkeypatch):
+    from app import secret_from_env
+
+    monkeypatch.setenv("SOME_TEST_SECRET", "from-env")
+    assert secret_from_env("SOME_TEST_SECRET") == "from-env"
+
+    monkeypatch.delenv("SOME_TEST_SECRET")
+    first, second = secret_from_env("SOME_TEST_SECRET"), secret_from_env("SOME_TEST_SECRET")
+    assert first != second and len(first) >= 32
+    assert app.config["JWT_SECRET_KEY"] not in ("dev-jwt-secret", "")
