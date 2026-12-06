@@ -208,3 +208,25 @@ def test_secret_from_env_prefers_env_and_never_uses_a_fixed_default(monkeypatch)
     first, second = secret_from_env("SOME_TEST_SECRET"), secret_from_env("SOME_TEST_SECRET")
     assert first != second and len(first) >= 32
     assert app.config["JWT_SECRET_KEY"] not in ("dev-jwt-secret", "")
+
+
+def test_movies_with_missing_values_sort_last(client):
+    with app.app_context():
+        db.session.add(Movie(title="Unrated", release_year=None, genre="Drama", imdb_rating=None))
+        db.session.commit()
+
+    def titles(qs):
+        return [m["title"] for m in client.get("/movies" + qs).get_json()["movies"]]
+
+    assert titles("?sort=rating_desc")[-1] == "Unrated"
+    assert titles("?sort=rating_asc")[-1] == "Unrated"
+    assert titles("?sort=year_desc")[-1] == "Unrated"
+    assert titles("?sort=year_asc")[-1] == "Unrated"
+
+
+def test_filter_options_lists_genres_years_and_rating_range(client):
+    body = client.get("/movies/filters").get_json()
+    assert body["genres"] == ["Comedy", "Drama"]
+    assert body["years"] == [2010, 2001]
+    assert body["rating_range"] == {"min": 6.0, "max": 8.0}
+    assert {o["value"] for o in body["sort_options"]} >= {"rating_desc", "title_asc"}

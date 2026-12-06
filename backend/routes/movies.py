@@ -71,18 +71,18 @@ def list_movies():
     
     # Apply sorting
     if sort == "rating_desc":
-        query = query.order_by(Movie.imdb_rating.desc())
+        query = query.order_by(Movie.imdb_rating.desc().nulls_last())
     elif sort == "rating_asc":
-        query = query.order_by(Movie.imdb_rating.asc())
+        query = query.order_by(Movie.imdb_rating.asc().nulls_last())
     elif sort == "year_desc":
-        query = query.order_by(Movie.release_year.desc())
+        query = query.order_by(Movie.release_year.desc().nulls_last())
     elif sort == "year_asc":
-        query = query.order_by(Movie.release_year.asc())
+        query = query.order_by(Movie.release_year.asc().nulls_last())
     elif sort == "title_asc":
         query = query.order_by(Movie.title.asc())
     else:
         # Default to rating descending
-        query = query.order_by(Movie.imdb_rating.desc())
+        query = query.order_by(Movie.imdb_rating.desc().nulls_last())
     
     # Execute query with limit
     movies = query.limit(limit).all()
