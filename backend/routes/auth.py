@@ -83,6 +83,8 @@ def login():
     if not user or len(password.encode("utf-8")) > MAX_PASSWORD_BYTES or not user.check_password(password):
         return jsonify({"message": "Invalid email or password"}), 401
 
+    user.update_last_login()
+
     token = create_access_token(identity=str(user.id))
     return jsonify({
         "token": token,

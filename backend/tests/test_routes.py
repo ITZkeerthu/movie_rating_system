@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pytest  # noqa: E402
 
 from app import app  # noqa: E402
-from models import Movie, db  # noqa: E402
+from models import Movie, User, db  # noqa: E402
 
 
 @pytest.fixture()
@@ -230,3 +230,21 @@ def test_filter_options_lists_genres_years_and_rating_range(client):
     assert body["years"] == [2010, 2001]
     assert body["rating_range"] == {"min": 6.0, "max": 8.0}
     assert {o["value"] for o in body["sort_options"]} >= {"rating_desc", "title_asc"}
+
+
+def test_login_records_last_login_timestamp(client):
+    register(client)
+    with app.app_context():
+        assert User.query.filter_by(username="u1").one().last_login is None
+    r = client.post("/auth/login", json={"email": "u1@example.com", "password": "pw12345"})
+    assert r.status_code == 200
+    with app.app_context():
+        assert User.query.filter_by(username="u1").one().last_login is not None
+    # A failed login must not touch the timestamp.
+    with app.app_context():
+        user = User.query.filter_by(username="u1").one()
+        user.last_login = None
+        db.session.commit()
+    client.post("/auth/login", json={"email": "u1@example.com", "password": "wrong-pw"})
+    with app.app_context():
+        assert User.query.filter_by(username="u1").one().last_login is None
