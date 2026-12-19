@@ -4,6 +4,7 @@ import secrets
 from datetime import timedelta
 
 from flask import Flask, request, jsonify
+from werkzeug.exceptions import HTTPException
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager, create_access_token
 from flask_sqlalchemy import SQLAlchemy
@@ -70,6 +71,12 @@ from routes.watchlist import watchlist_bp
 app.register_blueprint(auth_bp, url_prefix='/auth')
 app.register_blueprint(movies_bp, url_prefix='/movies')
 app.register_blueprint(watchlist_bp, url_prefix='/watchlist')
+
+
+@app.errorhandler(HTTPException)
+def json_http_error(err: HTTPException):
+    """Return API errors (404, 405, ...) as JSON like every other endpoint, not Flask's HTML page."""
+    return jsonify({"message": err.description or err.name}), err.code
 
 
 if __name__ == "__main__":
