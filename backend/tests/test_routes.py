@@ -248,3 +248,17 @@ def test_login_records_last_login_timestamp(client):
     client.post("/auth/login", json={"email": "u1@example.com", "password": "wrong-pw"})
     with app.app_context():
         assert User.query.filter_by(username="u1").one().last_login is None
+
+
+def test_http_errors_are_returned_as_json(client):
+    missing = client.get("/movies/99999")
+    assert missing.status_code == 404
+    assert missing.is_json and "message" in missing.get_json()
+
+    unknown = client.get("/no-such-route")
+    assert unknown.status_code == 404
+    assert unknown.is_json
+
+    wrong_method = client.delete("/movies/filters")
+    assert wrong_method.status_code == 405
+    assert wrong_method.is_json
