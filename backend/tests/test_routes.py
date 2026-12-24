@@ -262,3 +262,14 @@ def test_http_errors_are_returned_as_json(client):
     wrong_method = client.delete("/movies/filters")
     assert wrong_method.status_code == 405
     assert wrong_method.is_json
+
+
+def test_out_of_range_ids_and_years_do_not_cause_server_errors(client):
+    h = register(client)
+    huge = "9" * 30
+    assert client.get(f"/movies/{huge}").status_code == 404
+    assert client.post(f"/watchlist/{huge}", headers=h).status_code == 404
+    assert client.delete(f"/watchlist/{huge}", headers=h).status_code == 404
+    assert client.get(f"/watchlist/status?movie_ids=1,{huge}", headers=h).status_code == 400
+    r = client.get(f"/movies?year={huge}")
+    assert r.status_code == 200 and r.get_json()["total_count"] == 0

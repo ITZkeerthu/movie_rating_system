@@ -6,7 +6,7 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from extensions import db
-from models import Watchlist, Movie
+from models import MAX_DB_INT, Watchlist, Movie
 
 
 watchlist_bp = Blueprint("watchlist", __name__)
@@ -46,8 +46,8 @@ def add_movie_to_watchlist(movie_id):
     """POST /watchlist/{movie_id} - Add movie to user's watchlist"""
     user_id = int(get_jwt_identity())
     
-    # Check if movie exists
-    movie = db.session.get(Movie, movie_id)
+    # Check if movie exists (ids beyond the INTEGER range cannot exist and would error in the database)
+    movie = db.session.get(Movie, movie_id) if movie_id <= MAX_DB_INT else None
     if not movie:
         return jsonify({
             "success": False,
@@ -82,8 +82,8 @@ def remove_movie_from_watchlist(movie_id):
     """DELETE /watchlist/{movie_id} - Remove movie from user's watchlist"""
     user_id = int(get_jwt_identity())
     
-    # Check if movie exists
-    movie = db.session.get(Movie, movie_id)
+    # Check if movie exists (ids beyond the INTEGER range cannot exist and would error in the database)
+    movie = db.session.get(Movie, movie_id) if movie_id <= MAX_DB_INT else None
     if not movie:
         return jsonify({
             "success": False,
@@ -124,6 +124,9 @@ def get_watchlist_status():
     try:
         movie_ids = [int(id.strip()) for id in movie_ids_param.split(',') if id.strip()]
     except ValueError:
+        return jsonify({"error": "Invalid movie_ids format"}), 400
+
+    if any(abs(i) > MAX_DB_INT for i in movie_ids):
         return jsonify({"error": "Invalid movie_ids format"}), 400
 
     if len(movie_ids) > MAX_STATUS_IDS:
