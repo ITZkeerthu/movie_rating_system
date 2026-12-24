@@ -10,6 +10,9 @@ def utc_now() -> datetime:
 
 db = SQLAlchemy()
 
+MAX_DB_INT = 2**31 - 1  # largest value an INTEGER column holds; larger ids/years can never match a row
+
+
 class User(db.Model):
     __tablename__ = "users"
     id = db.Column(db.Integer, primary_key=True)

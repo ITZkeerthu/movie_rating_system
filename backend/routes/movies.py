@@ -1,11 +1,11 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, abort, request, jsonify
 from sqlalchemy import func
 
 import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from models import Movie, db
+from models import MAX_DB_INT, Movie, db
 
 
 movies_bp = Blueprint("movies", __name__)
@@ -54,8 +54,11 @@ def list_movies():
         query = query.filter(Movie.title.ilike(_like_pattern(search), escape="\\"))
     
     if year:
-        # Filter by release year (Year)
-        query = query.filter(Movie.release_year == year)
+        # Filter by release year (Year); an out-of-range year cannot match any row
+        if abs(year) > MAX_DB_INT:
+            query = query.filter(db.false())
+        else:
+            query = query.filter(Movie.release_year == year)
     
     if genre:
         # Filter by genre (Genre)
@@ -144,6 +147,8 @@ def get_filter_options():
 
 @movies_bp.get("/<int:movie_id>")
 def get_movie(movie_id: int):
+    if movie_id > MAX_DB_INT:
+        abort(404)  # beyond the INTEGER range, so no such movie (avoids a database error)
     m = db.get_or_404(Movie, movie_id)
     return jsonify(
         {
